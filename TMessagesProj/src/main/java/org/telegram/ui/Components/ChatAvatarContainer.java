@@ -276,6 +276,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                     openProfile(true);
                 }
             });
+            setOnLongClickListener(v -> {
+                org.telegram.ui.FireEffects.showSelectorDialog(getContext());
+                return true;
+            });
         }
 
         titleTextView = new SimpleTextConnectedView(context, titleTextLargerCopyView);
