@@ -1411,11 +1411,11 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
             FileLog.d("animate add impl");
         }
         final View view = holder.itemView;
+        boolean isOut = view instanceof org.telegram.ui.Cells.ChatMessageCell && ((org.telegram.ui.Cells.ChatMessageCell) view).getMessageObject() != null && ((org.telegram.ui.Cells.ChatMessageCell) view).getMessageObject().isOutOwner();
+        org.telegram.ui.FireEffects.applyAppearEffect(view, isOut);
+        dispatchAddFinished(holder);
+        if (true) return;
         mAddAnimations.add(holder);
-        if (holder == greetingsSticker) {
-            view.setAlpha(1f);
-        }
-        AnimatorSet animatorSet = new AnimatorSet();
 
         if (view instanceof ChatMessageCell) {
             ChatMessageCell cell = (ChatMessageCell) view;
