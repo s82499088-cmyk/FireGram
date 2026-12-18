@@ -907,6 +907,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
+             case 99:
+                org.telegram.ui.FireEffects.showSelectorDialog(getParentActivity());
+                break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());
                 break;
