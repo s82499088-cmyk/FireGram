@@ -18,14 +18,25 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: Cache Gradle & C++ build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            TMessagesProj/.cxx
+          key: ${{ runner.os }}-gradle-cxx-${{ hashFiles('**/*.gradle*') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-cxx-
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleAfatDebug
+      - name: Build Fast Arm64 Debug APK
+        run: ./gradlew assembleArm64_v8aDebug --build-cache --parallel
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FireGram-APK
-          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          path: TMessagesProj_App/build/outputs/apk/arm64_v8a/debug/*.apk
