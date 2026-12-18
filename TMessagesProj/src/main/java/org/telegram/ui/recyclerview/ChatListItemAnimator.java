@@ -341,6 +341,10 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
 
     public void animateAddImpl(final RecyclerView.ViewHolder holder, int addedItemsHeight) {
         final View view = holder.itemView;
+        boolean isOutFire = view instanceof ChatMessageCell && ((ChatMessageCell) view).getMessageObject() != null && ((ChatMessageCell) view).getMessageObject().isOutOwner();
+        org.telegram.ui.FireEffects.applyAppearEffect(view, isOutFire);
+        dispatchAddFinished(holder);
+        if (true) return;
         final ViewPropertyAnimator animation = view.animate();
         mAddAnimations.add(holder);
         view.setTranslationY(addedItemsHeight);
