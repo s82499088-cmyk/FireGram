@@ -37,7 +37,7 @@ jobs:
           python3 -c '
           files = [
             "TMessagesProj/src/main/java/org/telegram/ui/FireEffects.java",
-            "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatListItemAnimator.java",
+            "TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java",
             "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java"
           ]
           for f in files:
