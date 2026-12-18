@@ -139,7 +139,7 @@ public final class FireEffects {
         lastMessageTime = now;
     }
 
-    private static long staggeredDelay(int baseStep) {
+    private static long staggeredDelay(long baseStep) {
         return (long) consecutiveCount * baseStep;
     }
 
