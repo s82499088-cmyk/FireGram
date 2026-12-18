@@ -32,7 +32,22 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Fast Arm64 Debug APK
+      - name: Fast Syntax Check (Our 3 files)
+        run: |
+          python3 -c '
+          files = [
+            "TMessagesProj/src/main/java/org/telegram/ui/FireEffects.java",
+            "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatListItemAnimator.java",
+            "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java"
+          ]
+          for f in files:
+              text = open(f, encoding="utf-8").read()
+              assert text.count("{") == text.count("}"), f"Unbalanced braces in {f}"
+              assert text.count("(") == text.count(")"), f"Unbalanced parens in {f}"
+          print("Braces and parens OK!")
+          '
+
+      - name: Build Fast Debug APK
         run: ./gradlew assembleAfatDebug --build-cache --parallel
 
       - name: Upload APK
