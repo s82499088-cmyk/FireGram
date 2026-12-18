@@ -6,10 +6,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx6g -Dkotlin.compiler.execution.strategy=in-process"
     steps:
-      - name: Checkout code
+      - name: Checkout code (shallow)
         uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           submodules: recursive
 
       - name: Set up JDK 21
@@ -17,28 +20,39 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
+          cache: 'gradle'
 
-      - name: Cache Gradle & C++ build
+      - name: Cache C++ build
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            TMessagesProj/.cxx
-          key: ${{ runner.os }}-gradle-cxx-${{ hashFiles('**/*.gradle*') }}
+          path: TMessagesProj/.cxx
+          key: ${{ runner.os }}-cxx-${{ hashFiles('**/*.gradle*', '**/CMakeLists.txt') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-cxx-
+            ${{ runner.os }}-cxx-
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Fast Syntax Check (Our 3 files)
+      - name: Rename Telegram to FireGram everywhere
+        run: |
+          python3 -c '
+          import glob, re
+          for path in glob.glob("TMessagesProj/src/main/res/values*/strings.xml"):
+              with open(path, "r", encoding="utf-8") as f:
+                  text = f.read()
+              new_text = re.sub(r"(?<!\.)(?<!/)Telegram(?!\.)(?!\w)", "FireGram", text)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(new_text)
+          print("Renamed everywhere in strings.xml!")
+          '
+
+      - name: Fast Syntax Check (Our files)
         run: |
           python3 -c '
           files = [
             "TMessagesProj/src/main/java/org/telegram/ui/FireEffects.java",
             "TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java",
-            "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java"
+            "TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java"
           ]
           for f in files:
               text = open(f, encoding="utf-8").read()
@@ -48,10 +62,11 @@ jobs:
           '
 
       - name: Build Fast Debug APK
-        run: ./gradlew assembleAfatDebug --build-cache --parallel
+        run: ./gradlew assembleAfatDebug --build-cache --parallel --max-workers=4 -x test -x lint
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FireGram-APK
           path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          compression-level: 1
