@@ -1415,6 +1415,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         org.telegram.ui.FireEffects.applyAppearEffect(view, isOut);
         dispatchAddFinished(holder);
         if (true) return;
+        AnimatorSet animatorSet = new AnimatorSet();
         mAddAnimations.add(holder);
 
         if (view instanceof ChatMessageCell) {
