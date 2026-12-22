@@ -1,0 +1,110 @@
+name: Build FireGram APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx5g -Dorg.gradle.caching=true"
+    steps:
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Cache Incremental Build & C++
+        uses: actions/cache@v4
+        with:
+          path: |
+            TMessagesProj/.cxx
+            TMessagesProj/build
+            TMessagesProj_App/build
+          key: ${{ runner.os }}-cherry-arm64-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-cherry-arm64-
+
+      - name: Force Arm64 & Unique Package ID
+        run: |
+          python3 -c '
+          import glob, re
+          for path in glob.glob("**/build.gradle*", recursive=True):
+              with open(path, "r", encoding="utf-8") as f:
+                  text = f.read()
+              orig = text
+              if "abiFilters" in text:
+                  text = re.sub(r"abiFilters\s+[^\n]+", "abiFilters \"arm64-v8a\"", text)
+              if "applicationIdSuffix" in text:
+                  text = re.sub(r"applicationIdSuffix\s+[\"'\'']\.beta[\"'\'']", "applicationIdSuffix \".firegram\"", text)
+              if text != orig:
+                  with open(path, "w", encoding="utf-8") as f:
+                      f.write(text)
+          for path in glob.glob("**/google-services.json", recursive=True):
+              with open(path, "r", encoding="utf-8") as f:
+                  gtext = f.read()
+              if "org.telegram.messenger.beta" in gtext:
+                  gtext = gtext.replace("org.telegram.messenger.beta", "org.telegram.messenger.firegram")
+                  with open(path, "w", encoding="utf-8") as f:
+                      f.write(gtext)
+          '
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Rename to FireGram safely
+        run: |
+          python3 -c '
+          import glob, re
+          def repl_tag(m):
+              inner = re.sub(r"(?<!\.)(?<!/)(Telegram|Cherrygram)(?!\.)(?!\w)", "FireGram", m.group(1))
+              return ">" + inner + "<"
+          for path in glob.glob("TMessagesProj/src/main/res/values*/strings.xml"):
+              with open(path, "r", encoding="utf-8") as f:
+                  text = f.read()
+              new_text = re.sub(r">([^<]+)<", repl_tag, text)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(new_text)
+          '
+
+      - name: Check OUR Mod Files First
+        run: |
+          python3 -c '
+          our_files = [
+            "TMessagesProj/src/main/java/org/telegram/ui/FireEffects.java",
+            "TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java",
+            "TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java"
+          ]
+          for f in our_files:
+              text = open(f, encoding="utf-8").read()
+              assert text.count("{") == text.count("}"), f"ERROR: Unbalanced braces in {f}"
+              assert text.count("(") == text.count(")"), f"ERROR: Unbalanced parens in {f}"
+          print("OK: All OUR mod files passed syntax check!")
+          '
+
+      - name: Compile Java First
+        run: ./gradlew :TMessagesProj:compileDebugJavaWithJavac --build-cache --parallel --max-workers=3
+
+      - name: Build Fast Arm64 APK
+        run: |
+          ./gradlew assembleAfatDebug --build-cache --parallel --max-workers=3 -x test -x lint || \
+          ./gradlew assembleDebug --build-cache --max-workers=2 -x test -x lint
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FireGram-APK
+          path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          compression-level: 1
